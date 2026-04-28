@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health Vitals — MediCare Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar__logo">
+      <div class="sidebar__logo-text">
+        <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 4px;">monitor_heart</span>
+        MediCare Pro
+      </div>
+    </div>
+    
+    <nav style="display: flex; flex-direction: column; flex: 1;">
+      <a href="dashboard.html" class="nav-item">
+        <span class="material-symbols-outlined">dashboard</span>
+        Overview
+      </a>
+      <a href="vitals.html" class="nav-item nav-item--active">
+        <span class="material-symbols-outlined">ecg</span>
+        Health Vitals
+      </a>
+      <a href="medications.html" class="nav-item">
+        <span class="material-symbols-outlined">pill</span>
+        Medications
+      </a>
+      <a href="appointments.html" class="nav-item">
+        <span class="material-symbols-outlined">event</span>
+        Appointments
+      </a>
+
+      <div style="margin-top: auto; padding-bottom: var(--space-md);">
+        <a href="#" class="nav-item" id="btn-logout">
+          <span class="material-symbols-outlined">logout</span>
+          Sign Out
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="page-header">
+      <h1 class="page-title">Log Health Vitals</h1>
+      <p class="page-subtitle">Keep your records up to date for your clinical team.</p>
+    </header>
+
+    <div class="grid grid--2">
+      <!-- Input Form -->
+      <section class="card">
+        <div class="card__header">
+          <h2 class="card__title">New Reading</h2>
+        </div>
+        <form class="grid" id="form-vitals">
+          <div class="form-group">
+            <label class="form-label" for="vital-hr">Heart Rate (bpm)</label>
+            <input type="number" id="vital-hr" class="form-input" placeholder="e.g. 72" required />
+          </div>
+          
+          <div class="grid grid--2">
+            <div class="form-group">
+              <label class="form-label" for="vital-sys">Systolic (Top)</label>
+              <input type="number" id="vital-sys" class="form-input" placeholder="120" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="vital-dia">Diastolic (Bottom)</label>
+              <input type="number" id="vital-dia" class="form-input" placeholder="80" required />
+            </div>
+          </div>
+
+          <button class="btn btn--primary btn--full" type="submit">
+            <span class="material-symbols-outlined" style="font-size:18px">save</span>
+            Save Reading
+          </button>
+        </form>
+      </section>
+
+      <!-- History / Info -->
+      <section class="card">
+        <div class="card__header">
+          <h2 class="card__title">Tips for accurate readings</h2>
+        </div>
+        <ul style="padding-left: 20px; color: var(--color-on-surface-variant); display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+          <li class="text-body-sm">Rest for 5 minutes before taking a measurement.</li>
+          <li class="text-body-sm">Keep your arm supported at heart level.</li>
+          <li class="text-body-sm">Sit with your back straight and feet flat on the floor.</li>
+          <li class="text-body-sm">Avoid caffeine or exercise 30 minutes prior.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!auth.requireAuth()) return;
+    
+    document.getElementById('form-vitals').addEventListener('submit', (e) => {
+      e.preventDefault();
+      ui.toast('Vitals reading saved successfully!', 'success');
+      e.target.reset();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      auth.logout();
+    });
+  });
+</script>
+</body>
+</html>

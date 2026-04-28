@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Prescriptions — MediCare Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Custom styles for Medication specific components */
+    
+    /* ── REFILL TRACKER ── */
+    .refill-tracker { padding: 12px 0; }
+    .timeline { position: relative; padding-left: 24px; margin-top: 16px; }
+    .timeline-line {
+      position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px;
+      background: var(--color-outline-variant);
+    }
+    .timeline-item { position: relative; padding: 0 0 20px 16px; }
+    .timeline-dot {
+      position: absolute; left: -21px; top: 4px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--color-surface-container-lowest); border: 2px solid var(--color-outline-variant);
+      z-index: 1;
+    }
+    .timeline-dot.done   { background: var(--color-secondary); border-color: var(--color-secondary); }
+    .timeline-dot.active { background: var(--color-warning); border-color: var(--color-warning); box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.1); }
+    .timeline-dot.next   { background: var(--color-surface-container-lowest); border-color: var(--color-outline); }
+    
+    .timeline-time { font-size: var(--text-label-sm-size); color: var(--color-on-surface-variant); font-weight: 500; }
+    .timeline-label { font-size: var(--text-body-sm-size); font-weight: 600; color: var(--color-on-surface); margin-top: 2px; }
+    .timeline-desc { font-size: 12px; color: var(--color-on-surface-variant); margin-top: 2px; }
+
+    /* ── DETAIL PANEL (slide-in) ── */
+    .panel-overlay {
+      display: none;
+      position: fixed; inset: 0; background: rgba(11, 28, 48, 0.4);
+      z-index: 200; backdrop-filter: blur(4px);
+    }
+    .panel-overlay.open { display: block; }
+    
+    .detail-panel {
+      position: fixed; top: 0; right: -640px; width: min(640px, 100vw);
+      height: 100vh; background: var(--color-surface-container-lowest);
+      border-left: 1px solid var(--color-outline-variant);
+      overflow-y: auto; z-index: 201;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      padding: var(--space-lg);
+      box-shadow: -8px 0 32px rgba(0, 91, 176, 0.08);
+    }
+    .detail-panel.open { right: 0; }
+
+    .panel-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-md); }
+    .panel-title { font-family: var(--font-display); font-size: var(--text-headline-md-size); font-weight: 700; color: var(--color-primary); }
+    .panel-subtitle { color: var(--color-on-surface-variant); font-size: var(--text-body-md-size); margin-top: 4px; }
+    
+    .close-btn {
+      background: var(--color-surface-container-low); border: 1px solid var(--color-outline-variant);
+      color: var(--color-on-surface-variant); border-radius: var(--radius-md);
+      width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .close-btn:hover { color: var(--color-on-surface); background: var(--color-surface-container-high); }
+
+    .action-row { display: flex; gap: 12px; margin: var(--space-md) 0; }
+    
+    .schedule-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: var(--space-md) 0;
+    }
+    .sched-box {
+      background: var(--color-surface-container-low); border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg); padding: 16px; text-align: center;
+    }
+    .sched-box.highlight { border-color: var(--color-secondary); background: rgba(0, 106, 97, 0.05); }
+    .sched-icon { font-size: 24px; margin-bottom: 8px; color: var(--color-secondary); }
+    .sched-type { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-on-surface-variant); font-weight: 700; }
+    .sched-time { font-family: var(--font-display); font-weight: 700; font-size: 16px; margin-top: 4px; color: var(--color-on-surface); }
+    .sched-label { font-size: 12px; color: var(--color-on-surface-variant); margin-top: 2px; }
+
+    .info-section-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--color-on-surface-variant); margin: 24px 0 12px;
+      display: flex; align-items: center; gap: 12px; font-weight: 700;
+    }
+    .info-section-title::after { content:''; flex:1; height:1px; background: var(--color-outline-variant); }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .info-item { background: var(--color-surface-container-low); border-radius: var(--radius-md); padding: 12px 16px; border: 1px solid var(--color-outline-variant); }
+    .info-item-label { font-size: 11px; color: var(--color-on-surface-variant); margin-bottom: 4px; font-weight: 600; }
+    .info-item-value { font-weight: 600; font-size: 14px; color: var(--color-on-surface); }
+
+    /* ── UPLOAD MODAL ── */
+    .upload-zone {
+      border: 2px dashed var(--color-outline-variant); border-radius: var(--radius-xl);
+      padding: 48px 24px; text-align: center; cursor: pointer;
+      transition: all 0.2s; background: var(--color-surface-container-low);
+      margin-bottom: 24px;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--color-primary); background: var(--color-surface-container); }
+    .upload-icon { font-size: 48px; color: var(--color-primary); margin-bottom: 16px; }
+
+    .extracted-box {
+      background: var(--color-surface-container-low); border: 1px solid var(--color-secondary);
+      border-radius: var(--radius-lg); padding: 20px; margin-bottom: 24px;
+      animation: slideDown 0.3s ease;
+    }
+    @keyframes slideDown { from { opacity:0; transform: translateY(-10px); } to { opacity:1; transform: translateY(0); } }
+    
+    .extracted-header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-weight: 700; color: var(--color-secondary); }
+
+    /* ── TWO-COL DASHBOARD ── */
+    .meds-layout { display: grid; grid-template-columns: 1fr 320px; gap: var(--space-md); }
+
+    /* Table styling */
+    .med-row { cursor: pointer; }
+    .med-row:hover td { background: var(--color-surface-container-low) !important; }
+    .med-identity { display: flex; align-items: center; gap: 12px; }
+    .med-icon-box { 
+        width: 40px; height: 40px; border-radius: 8px; 
+        background: var(--color-surface-container); 
+        display: flex; align-items: center; justify-content: center;
+        color: var(--color-primary);
+        flex-shrink: 0;
+    }
+    .med-name-text { font-weight: 600; color: var(--color-on-surface); }
+    .med-generic-text { font-size: 11px; color: var(--color-on-surface-variant); display: block; margin-top: 2px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 32px; right: 32px; z-index: 500;
+      background: var(--color-on-surface); color: var(--color-surface);
+      padding: 12px 24px; border-radius: var(--radius-full);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      display: flex; align-items: center; gap: 12px;
+      transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 1100px) {
+        .meds-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar__logo"><div class="sidebar__logo-text">MediCare Pro</div></div>
+    <nav style="display:flex; flex-direction:column; flex:1;">
+      <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Overview</a>
+      <a href="vitals.html" class="nav-item"><span class="material-symbols-outlined">ecg</span>Health Vitals</a>
+      <a href="medications.html" class="nav-item nav-item--active"><span class="material-symbols-outlined">pill</span>Medications</a>
+      <a href="appointments.html" class="nav-item"><span class="material-symbols-outlined">event</span>Appointments</a>
+      <div style="margin-top:auto; padding-bottom: var(--space-md);">
+        <a href="#" class="nav-item" id="btn-logout"><span class="material-symbols-outlined">logout</span>Sign Out</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end;">
+      <div>
+        <h1 class="page-title">My Prescriptions</h1>
+        <p class="page-subtitle">Manage your medications and track refill requests.</p>
+      </div>
+      <button class="btn btn--primary" onclick="openAddModal()">
+        <span class="material-symbols-outlined">add</span> Add New Prescription
+      </button>
+    </header>
+
+    <!-- Stats -->
+    <div class="grid grid--3" style="margin-bottom: var(--space-lg);">
+      <div class="card" style="display:flex; align-items:center; gap:20px;">
+        <div style="background:var(--color-surface-container); padding:12px; border-radius:12px; color:var(--color-primary);">
+            <span class="material-symbols-outlined" style="font-size:32px;">pill</span>
+        </div>
+        <div>
+            <p class="text-label-sm">Active Meds</p>
+            <p class="text-headline-sm" id="stat-active">0</p>
+        </div>
+      </div>
+      <div class="card" style="display:flex; align-items:center; gap:20px;">
+        <div style="background:var(--color-secondary-container); padding:12px; border-radius:12px; color:var(--color-secondary);">
+            <span class="material-symbols-outlined" style="font-size:32px;">hourglass_empty</span>
+        </div>
+        <div>
+            <p class="text-label-sm">Doses Today</p>
+            <p class="text-headline-sm" id="stat-doses">0</p>
+        </div>
+      </div>
+      <div class="card" style="display:flex; align-items:center; gap:20px;">
+        <div style="background:var(--color-warning-container); padding:12px; border-radius:12px; color:var(--color-warning);">
+            <span class="material-symbols-outlined" style="font-size:32px;">calendar_today</span>
+        </div>
+        <div>
+            <p class="text-label-sm">Next Dose</p>
+            <p class="text-headline-sm" id="stat-next">--:--</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="meds-layout">
+      <!-- Left: Medication Table -->
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="card__header" style="padding: 20px 24px; margin-bottom:0;">
+          <h2 class="card__title">Current Medications</h2>
+          <div style="display:flex; gap:8px;">
+              <button class="btn btn--sm btn--secondary" style="height:36px; min-width:36px; padding:0;"><span class="material-symbols-outlined" style="font-size:18px;">filter_list</span></button>
+              <button class="btn btn--sm btn--secondary" style="height:36px; min-width:36px; padding:0;"><span class="material-symbols-outlined" style="font-size:18px;">search</span></button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Medication</th>
+              <th>Dosage</th>
+              <th>Remaining</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="med-table-body">
+            <!-- Injected by JS -->
+          </tbody>
+        </table>
+        <div style="padding:16px; text-align:center; border-top:1px solid var(--color-outline-variant);">
+            <a href="#" style="font-size:13px; font-weight:600; color:var(--color-primary);">View Medication History →</a>
+        </div>
+      </div>
+
+      <!-- Right: Refill Tracker / Summary -->
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Refill Status</h2>
+          <span class="chip chip--warning" style="font-size:10px;">In Progress</span>
+        </div>
+        <div class="refill-tracker">
+            <p style="font-weight:700; font-size:15px; color:var(--color-on-surface);">Atorvastatin 20mg</p>
+            <p style="font-size:12px; color:var(--color-on-surface-variant); margin-bottom:16px;">Refill ID: #RX-45829</p>
+            
+            <div class="timeline">
+                <div class="timeline-line"></div>
+                <div class="timeline-item">
+                    <div class="timeline-dot done"></div>
+                    <p class="timeline-time">Today, 09:41 AM</p>
+                    <p class="timeline-label">Request Received</p>
+                    <p class="timeline-desc">Refill request submitted successfully.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot active"></div>
+                    <p class="timeline-time">Today, 11:30 AM</p>
+                    <p class="timeline-label">Pharmacy Processing</p>
+                    <p class="timeline-desc">Pharmacist is reviewing script.</p>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot next"></div>
+                    <p class="timeline-time">Est. Oct 24</p>
+                    <p class="timeline-label">Ready for Pickup</p>
+                </div>
+            </div>
+            
+            <button class="btn btn--secondary btn--full" style="margin-top:16px;">View Tracker Details</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── DETAIL PANEL ── -->
+<div class="panel-overlay" id="panelOverlay" onclick="closePanel()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="panel-header">
+    <div>
+      <h2 class="panel-title" id="p-name">Medication Name</h2>
+      <p class="panel-subtitle" id="p-sub">Take 1 tablet daily</p>
+    </div>
+    <button class="close-btn" onclick="closePanel()"><span class="material-symbols-outlined">close</span></button>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+      <span class="chip chip--secondary" id="p-tag">ACTIVE SCRIPT</span>
+      <span style="font-size:13px; color:var(--color-on-surface-variant);" id="p-brand">Brand · Dosage · Form</span>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn--secondary btn--full" onclick="ui.toast('Dose skipped', 'warning')">
+        <span class="material-symbols-outlined">block</span> Skip
+    </button>
+    <button class="btn btn--primary btn--full" id="btn-mark-taken">
+        <span class="material-symbols-outlined">check_circle</span> Mark as Taken
+    </button>
+  </div>
+
+  <div class="info-section-title">Schedule</div>
+  <div class="schedule-grid">
+    <div class="sched-box">
+      <span class="material-symbols-outlined sched-icon" style="color:var(--color-outline);">check</span>
+      <p class="sched-type">Last Dose</p>
+      <p class="sched-time">Yesterday</p>
+      <p class="sched-label">08:05 AM</p>
+    </div>
+    <div class="sched-box highlight">
+      <span class="material-symbols-outlined sched-icon">notifications_active</span>
+      <p class="sched-type" style="color:var(--color-secondary);">Next Dose</p>
+      <p class="sched-time" id="p-next-time">--:--</p>
+      <p class="sched-label">Scheduled</p>
+    </div>
+    <div class="sched-box">
+      <span class="material-symbols-outlined sched-icon" style="color:var(--color-outline);">calendar_month</span>
+      <p class="sched-type">Tomorrow</p>
+      <p class="sched-time" id="p-tomorrow-time">--:--</p>
+      <p class="sched-label">Recurring</p>
+    </div>
+  </div>
+
+  <div class="grid grid--2">
+    <div>
+      <div class="info-section-title">Adherence</div>
+      <div class="card" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:8px;">
+          <p class="text-headline-sm" style="color:var(--color-secondary);">92%</p>
+          <span class="chip chip--healthy" style="font-size:10px;">On Track</span>
+        </div>
+        <p style="font-size:11px; color:var(--color-on-surface-variant); margin-bottom:8px;">30-day average</p>
+        <div style="height:6px; background:var(--color-surface-container); border-radius:3px; overflow:hidden;">
+            <div style="width:92%; height:100%; background:var(--color-secondary);"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="info-section-title">Supply</div>
+      <div class="card" style="padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:8px;">
+          <p class="text-headline-sm" style="color:var(--color-warning);" id="p-supply-num">14</p>
+          <p style="font-size:12px; font-weight:600;">Pills Left</p>
+        </div>
+        <p style="font-size:11px; color:var(--color-warning); font-weight:600;">⚠ Refill in 7 days</p>
+        <div style="height:6px; background:var(--color-surface-container); border-radius:3px; overflow:hidden; margin-top:8px;">
+            <div id="p-supply-bar" style="width:47%; height:100%; background:var(--color-warning);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-section-title">Instructions</div>
+  <div class="card" style="background:var(--color-surface-container-low); border-style:dashed; margin-bottom:12px;">
+      <p style="font-size:14px; color:var(--color-on-surface-variant);" id="p-instructions">Take one tablet by mouth daily. Best taken with food to avoid stomach upset.</p>
+  </div>
+  <div class="alert alert--warning" style="margin-bottom:24px;">
+      <span class="material-symbols-outlined">warning</span>
+      <div>
+          <p style="font-weight:700; margin-bottom:2px;">Interaction Warning</p>
+          <p>Avoid grapefruit juice while taking this medication.</p>
+      </div>
+  </div>
+
+  <div class="info-section-title">Clinical Details</div>
+  <div class="info-grid">
+    <div class="info-item"><p class="info-item-label">Condition</p><p class="info-item-value" id="p-condition">Hypertension</p></div>
+    <div class="info-item"><p class="info-item-label">Form</p><p class="info-item-value">Oval Tablet</p></div>
+    <div class="info-item"><p class="info-item-label">Storage</p><p class="info-item-value">Room Temp</p></div>
+    <div class="info-item"><p class="info-item-label">Prescriber</p><p class="info-item-value" id="p-doctor">Dr. Sarah Smith</p></div>
+  </div>
+</div>
+
+<!-- ── ADD MEDICATION MODAL ── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal" style="max-width: 680px; max-height: 90vh; overflow-y: auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 class="text-headline-sm">Add New Prescription</h2>
+        <button class="close-btn" style="border:none; background:transparent;" onclick="closeAddModal()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <p class="text-body-sm" style="color:var(--color-on-surface-variant); margin-bottom:24px;">Upload a photo of your label or fill in details manually.</p>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <span class="material-symbols-outlined upload-icon">add_a_photo</span>
+      <p style="font-weight:700; color:var(--color-primary);">Click to upload label photo</p>
+      <p style="font-size:12px; color:var(--color-on-surface-variant); margin-top:4px;">Our AI will extract the details for you.</p>
+      <input type="file" id="fileInput" hidden accept="image/*" onchange="handleFileUpload(event)">
+    </div>
+
+    <!-- Extracted Details (hidden initially) -->
+    <div class="extracted-box" id="extractedBox" style="display:none;">
+        <div class="extracted-header">
+            <span class="material-symbols-outlined">auto_awesome</span>
+            <span>Extracted via AI</span>
+            <span class="chip chip--healthy" style="margin-left:auto; font-size:10px;">High Confidence</span>
+        </div>
+        <div class="grid grid--2" style="gap:12px;">
+            <div class="form-group"><label class="form-label">Medication</label><input type="text" id="ext-name" class="form-input"></div>
+            <div class="form-group"><label class="form-label">Dosage</label><input type="text" id="ext-dosage" class="form-input"></div>
+        </div>
+    </div>
+
+    <form id="medForm">
+        <div class="grid grid--2" style="margin-bottom:16px;">
+            <div class="form-group"><label class="form-label">Medication Name *</label><input type="text" id="m-name" class="form-input" required placeholder="e.g. Lisinopril"></div>
+            <div class="form-group"><label class="form-label">Condition</label><input type="text" id="m-condition" class="form-input" placeholder="e.g. Blood Pressure"></div>
+        </div>
+        <div class="grid grid--2" style="margin-bottom:16px;">
+            <div class="form-group">
+                <label class="form-label">Dosage Pattern *</label>
+                <select id="m-pattern" class="form-input">
+                    <option value="Daily">Daily</option>
+                    <option value="Twice Daily">Twice Daily (BID)</option>
+                    <option value="Three Times Daily">Three Times Daily (TID)</option>
+                    <option value="As Needed">As Needed (PRN)</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Total Supply (Pills)</label><input type="number" id="m-supply" class="form-input" placeholder="30"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">Instructions / Notes</label>
+            <textarea id="m-notes" class="form-input" style="height:80px; padding:12px;"></textarea>
+        </div>
+        
+        <div style="display:flex; gap:12px; justify-content:flex-end;">
+            <button type="button" class="btn btn--secondary" onclick="closeAddModal()">Cancel</button>
+            <button type="submit" class="btn btn--primary">Save Medication</button>
+        </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  let medications = [];
+  let currentActiveId = null;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!auth.requireAuth()) return;
+    loadMeds();
+  });
+
+  async function loadMeds() {
+    const res = await api.get('/medications');
+    if (res.ok) {
+        medications = res.data.medications;
+        renderMeds();
+    }
+  }
+
+  function renderMeds() {
+    const tbody = document.getElementById('med-table-body');
+    const statActive = document.getElementById('stat-active');
+    const statDoses = document.getElementById('stat-doses');
+    const statNext = document.getElementById('stat-next');
+
+    statActive.textContent = medications.length;
+    
+    let totalDoses = 0;
+    let nextDoseTime = '--:--';
+    const now = new Date().toTimeString().slice(0, 5);
+
+    tbody.innerHTML = medications.map(med => {
+        const remaining = parseInt(med.remaining_doses) || 0;
+        const status = remaining < 5 ? 'Low' : 'Active';
+        const chip = remaining < 5 ? 'chip--warning' : 'chip--healthy';
+        
+        if (med.schedule_times) {
+            totalDoses += med.schedule_times.length;
+            const next = med.schedule_times.find(t => t > now);
+            if (next && (nextDoseTime === '--:--' || next < nextDoseTime)) nextDoseTime = next;
+        }
+
+        return `
+            <tr class="med-row" onclick="openPanel('${med.med_id}')">
+                <td>
+                    <div class="med-identity">
+                        <div class="med-icon-box"><span class="material-symbols-outlined">pill</span></div>
+                        <div>
+                            <span class="med-name-text">${med.name}</span>
+                            <span class="med-generic-text">${med.condition || 'General'}</span>
+                        </div>
+                    </div>
+                </td>
+                <td>${med.dosage_pattern}</td>
+                <td style="font-weight:600;">${remaining}</td>
+                <td><span class="chip ${chip}">${status}</span></td>
+            </tr>
+        `;
+    }).join('');
+
+    statDoses.textContent = totalDoses;
+    statNext.textContent = nextDoseTime;
+  }
+
+  function openPanel(id) {
+    const med = medications.find(m => m.med_id === id);
+    if (!med) return;
+    currentActiveId = id;
+
+    document.getElementById('p-name').textContent = med.name;
+    document.getElementById('p-sub').textContent = `Take ${med.dosage_pattern}`;
+    document.getElementById('p-brand').textContent = `${med.condition || 'General'} · ${med.dosage_pattern}`;
+    document.getElementById('p-instructions').textContent = med.notes || 'No specific instructions provided.';
+    document.getElementById('p-condition').textContent = med.condition || 'Hypertension';
+    document.getElementById('p-supply-num').textContent = med.remaining_doses || '0';
+    
+    const supplyPct = Math.min(100, (parseInt(med.remaining_doses || 0) / 30) * 100);
+    document.getElementById('p-supply-bar').style.width = supplyPct + '%';
+
+    const now = new Date().toTimeString().slice(0, 5);
+    const next = med.schedule_times ? med.schedule_times.find(t => t > now) : '--:--';
+    document.getElementById('p-next-time').textContent = next || (med.schedule_times ? med.schedule_times[0] : '--:--');
+    document.getElementById('p-tomorrow-time').textContent = med.schedule_times ? med.schedule_times[0] : '--:--';
+
+    document.getElementById('panelOverlay').classList.add('open');
+    document.getElementById('detailPanel').classList.add('open');
+    
+    document.getElementById('btn-mark-taken').onclick = () => markTaken(id);
+  }
+
+  function closePanel() {
+    document.getElementById('panelOverlay').classList.remove('open');
+    document.getElementById('detailPanel').classList.remove('open');
+  }
+
+  async function markTaken(id) {
+    const today = new Date().toISOString().split('T')[0];
+    const now = new Date().toTimeString().slice(0, 5);
+    const timeSlot = `${today}T${now}`;
+
+    const res = await api.request('PATCH', `/medications/${id}/status`, { time_slot: timeSlot, status: 'taken' });
+    if (res.ok) {
+        ui.toast('Medication marked as taken!', 'success');
+        loadMeds();
+        setTimeout(closePanel, 500);
+    }
+  }
+
+  function openAddModal() {
+    document.getElementById('addModal').classList.add('is-open');
+  }
+
+  function closeAddModal() {
+    document.getElementById('addModal').classList.remove('is-open');
+    document.getElementById('extractedBox').style.display = 'none';
+    document.getElementById('medForm').reset();
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const zone = document.getElementById('uploadZone');
+        zone.innerHTML = `<span class="material-symbols-outlined upload-icon" style="color:var(--color-secondary);">check_circle</span>
+                          <p style="font-weight:700; color:var(--color-secondary);">Label Uploaded: ${file.name}</p>
+                          <p style="font-size:12px; color:var(--color-on-surface-variant);">Analyzing with AI...</p>`;
+        
+        setTimeout(() => {
+            document.getElementById('extractedBox').style.display = 'block';
+            document.getElementById('ext-name').value = "Atorvastatin (Lipitor)";
+            document.getElementById('ext-dosage').value = "20mg Daily";
+            document.getElementById('m-name').value = "Atorvastatin";
+            document.getElementById('m-pattern').value = "Daily";
+            document.getElementById('m-supply').value = "30";
+            ui.toast('Label analysis complete!', 'success');
+        }, 1500);
+    }
+  }
+
+  document.getElementById('medForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const data = {
+        name: document.getElementById('m-name').value,
+        condition: document.getElementById('m-condition').value,
+        dosage_pattern: document.getElementById('m-pattern').value,
+        remaining_doses: document.getElementById('m-supply').value,
+        notes: document.getElementById('m-notes').value,
+        schedule_times: ['08:00'], // Default for simplicity
+        start_date: new Date().toISOString().split('T')[0]
+    };
+
+    const res = await api.post('/medications', data);
+    if (res.ok) {
+        ui.toast('Medication added successfully!', 'success');
+        closeAddModal();
+        loadMeds();
+    }
+  };
+
+  document.getElementById('btn-logout').addEventListener('click', (e) => {
+    e.preventDefault();
+    auth.logout();
+  });
+</script>
+</body>
+</html>
+

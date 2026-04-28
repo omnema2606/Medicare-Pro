@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — MediCare Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Specific overrides for dashboard elements */
+    .welcome-banner {
+      background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-container) 100%);
+      color: white;
+      border-radius: var(--radius-xl);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar__logo">
+      <div class="sidebar__logo-text">
+        <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 4px;">monitor_heart</span>
+        MediCare Pro
+      </div>
+    </div>
+    
+    <nav style="display: flex; flex-direction: column; flex: 1;">
+      <a href="dashboard.html" class="nav-item nav-item--active">
+        <span class="material-symbols-outlined">dashboard</span>
+        Overview
+      </a>
+      <a href="vitals.html" class="nav-item">
+        <span class="material-symbols-outlined">ecg</span>
+        Health Vitals
+      </a>
+      <a href="medications.html" class="nav-item">
+        <span class="material-symbols-outlined">pill</span>
+        Medications
+      </a>
+      <a href="appointments.html" class="nav-item">
+        <span class="material-symbols-outlined">event</span>
+        Appointments
+      </a>
+
+      <div style="margin-top: auto; padding-bottom: var(--space-md);">
+        <a href="#" class="nav-item" id="btn-logout">
+          <span class="material-symbols-outlined">logout</span>
+          Sign Out
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="welcome-banner">
+      <div>
+        <h1 class="text-headline-md" id="user-welcome" style="color: white; margin: 0;">Welcome back!</h1>
+        <p style="opacity: 0.9; margin-top: 4px;">Here is your health summary for today.</p>
+      </div>
+      <div id="user-badge"></div>
+    </header>
+
+    <div class="grid grid--3">
+      <div class="card">
+        <h3 class="text-label-md">Heart Rate</h3>
+        <div style="display:flex; align-items: baseline; gap: 4px; margin-top: 8px;">
+          <span class="text-headline-sm" style="color:var(--color-primary)">72</span>
+          <span class="text-body-sm" style="color:var(--color-on-surface-variant)">bpm</span>
+        </div>
+        <div style="margin-top: 12px;">
+          <span class="chip chip--healthy">Normal</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="text-label-md">Blood Pressure</h3>
+        <div style="display:flex; align-items: baseline; gap: 4px; margin-top: 8px;">
+          <span class="text-headline-sm" style="color:var(--color-primary)">120/80</span>
+          <span class="text-body-sm" style="color:var(--color-on-surface-variant)">mmHg</span>
+        </div>
+        <div style="margin-top: 12px;">
+          <span class="chip chip--healthy">Normal</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="text-label-md">Blood Sugar</h3>
+        <div style="display:flex; align-items: baseline; gap: 4px; margin-top: 8px;">
+          <span class="text-headline-sm" style="color:var(--color-primary)">95</span>
+          <span class="text-body-sm" style="color:var(--color-on-surface-variant)">mg/dL</span>
+        </div>
+        <div style="margin-top: 12px;">
+          <span class="chip chip--healthy">Healthy</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid--2" style="margin-top: var(--space-lg);">
+      <!-- Recent Activity -->
+      <section class="card">
+        <div class="card__header">
+          <h2 class="card__title">Recent Activity</h2>
+        </div>
+        <div style="display:flex; flex-direction: column; gap: var(--space-sm);">
+          <div style="padding: 12px; background: var(--color-surface-container-low); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+            <span class="text-body-sm">Blood Pressure Check</span>
+            <span style="color:var(--color-on-surface-variant); font-size: 12px;">2 hours ago</span>
+          </div>
+          <div style="padding: 12px; background: var(--color-surface-container-low); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+            <span class="text-body-sm">Evening Medication</span>
+            <span style="color:var(--color-on-surface-variant); font-size: 12px;">Yesterday</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Care Team -->
+      <section class="card">
+        <div class="card__header">
+          <h2 class="card__title">Care Team</h2>
+        </div>
+        <div style="display:flex; align-items: center; gap: var(--space-sm);">
+          <img src="https://i.pravatar.cc/40?img=12" style="border-radius: 50%; width: 48px; height: 48px;" />
+          <div>
+            <p style="font-weight: 600; margin: 0;">Dr. Sarah Wilson</p>
+            <p style="font-size: 12px; color: var(--color-on-surface-variant); margin: 0;">Primary Physician</p>
+          </div>
+        </div>
+        <button class="btn btn--primary btn--full" style="margin-top: var(--space-md);">
+          Message Doctor
+        </button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!auth.requireAuth()) return;
+    const user = auth.getUser();
+    document.getElementById('user-welcome').textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
+    const roleLabel = user.role === 'doctor' ? 'Clinician' : 'Patient';
+    document.getElementById('user-badge').innerHTML = components.chip(roleLabel, 'neutral');
+
+    document.getElementById('btn-logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      auth.logout();
+    });
+  });
+</script>
+</body>
+</html>

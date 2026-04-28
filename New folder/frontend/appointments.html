@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointments — MediCare Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Custom page styles mapped to Clinical Clarity */
+    .locality-bar {
+      background: var(--color-surface-container-lowest);
+      border: 1px solid var(--color-outline-variant);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      display: flex; align-items: center; gap: 16px; margin-bottom: var(--space-md); flex-wrap: wrap;
+    }
+    .loc-icon { font-size: 20px; }
+    .loc-label { font-size: var(--text-label-md-size); font-weight: 600; }
+    .loc-sub { font-size: var(--text-label-sm-size); color: var(--color-on-surface-variant); margin-top: 2px; }
+    .loc-select { flex: 1; padding: 9px 14px; border-radius: var(--radius); border: 1.5px solid var(--color-outline-variant); background: var(--color-surface-container-lowest); font-family: var(--font-body); font-size: var(--text-body-sm-size); color: var(--color-on-surface); outline: none; cursor: pointer; min-width: 180px; transition: border-color 0.15s; }
+    .loc-select:focus { border-color: var(--color-primary); }
+    .loc-badge { padding: 5px 12px; border-radius: var(--radius-full); font-size: var(--text-label-sm-size); font-weight: 600; background: var(--color-surface-container); color: var(--color-primary); }
+    .loc-count { font-size: var(--text-label-sm-size); color: var(--color-outline); }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: var(--color-surface-container-lowest); border-radius: var(--radius-lg); padding: var(--space-md); border: 1px solid var(--color-outline-variant); box-shadow: var(--shadow-card); }
+    .stat-label { font-size: var(--text-label-sm-size); color: var(--color-on-surface-variant); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; font-weight: 600; }
+    .stat-value { font-size: var(--text-headline-sm-size); font-weight: 600; line-height: 1; font-family: var(--font-display); }
+    .stat-value.primary { color: var(--color-primary); }
+    .stat-value.accent { color: var(--color-error); }
+    .stat-sub { font-size: var(--text-label-sm-size); color: var(--color-outline); margin-top: 6px; }
+
+    .columns { display: grid; grid-template-columns: 1fr 400px; gap: var(--space-md); align-items: start; }
+
+    .cal-nav { display: flex; align-items: center; gap: 12px; }
+    .cal-nav-btn { width: 30px; height: 30px; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--color-on-surface-variant); transition: all 0.15s; }
+    .cal-nav-btn:hover { background: var(--color-surface-container); }
+    .cal-month { font-size: var(--text-label-md-size); font-weight: 600; min-width: 140px; text-align: center; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    .cal-day-name { text-align: center; font-size: 11px; font-weight: 600; color: var(--color-outline); text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 0 12px; }
+    .cal-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--radius); cursor: pointer; font-size: var(--text-label-md-size); font-weight: 500; color: var(--color-on-surface); position: relative; transition: all 0.15s; min-height: 44px; }
+    .cal-day:hover:not(.empty):not(.past) { background: var(--color-surface-container-low); }
+    .cal-day.empty { cursor: default; }
+    .cal-day.past { color: var(--color-outline); cursor: default; }
+    .cal-day.today { background: var(--color-surface-container); color: var(--color-primary); font-weight: 700; }
+    .cal-day.selected { background: var(--color-primary)!important; color: #fff!important; }
+    .cal-day.has-appt::after { content: ''; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--color-secondary); }
+    .cal-day.selected.has-appt::after { background: rgba(255,255,255,.7); }
+
+    .selected-date-display { background: var(--color-surface-container-low); border: 1px solid var(--color-surface-container); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+    .date-big { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--color-primary); }
+    .date-sub { font-size: var(--text-label-sm-size); color: var(--color-on-surface-variant); margin-top: 2px; }
+
+    .conflict-box { background: var(--color-warning-container); border: 1.5px solid var(--color-warning); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; display: none; }
+    .conflict-box.show { display: block; }
+    .conflict-title { font-size: var(--text-label-md-size); font-weight: 600; color: #8B4E10; margin-bottom: 4px; }
+    .conflict-msg { font-size: var(--text-label-sm-size); color: #A36020; }
+
+    .doctor-list { display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; }
+    .doctor-option { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius); border: 2px solid var(--color-outline-variant); cursor: pointer; transition: all 0.15s; }
+    .doctor-option:hover { border-color: var(--color-primary-container); background: var(--color-surface-container-low); }
+    .doctor-option.selected { border-color: var(--color-primary); background: var(--color-surface-container-low); }
+    .doctor-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: #fff; flex-shrink: 0; }
+    .doctor-info { flex: 1; min-width: 0; }
+    .doctor-name { font-size: var(--text-label-md-size); font-weight: 600; }
+    .doctor-spec { font-size: 11px; color: var(--color-outline); }
+    .doctor-loc { font-size: 11px; color: var(--color-primary); margin-top: 1px; }
+    .doctor-check { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--color-outline-variant); transition: all 0.15s; flex-shrink: 0; }
+    .doctor-option.selected .doctor-check { background: var(--color-primary); border-color: var(--color-primary); display: flex; align-items: center; justify-content: center; }
+    .doctor-option.selected .doctor-check::after { content: '✓'; color: white; font-size: 10px; }
+    .no-doctors-msg { text-align: center; padding: 20px; font-size: 13px; color: var(--color-outline); background: var(--color-surface-container); border-radius: var(--radius); line-height: 1.6; }
+
+    .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .time-slot { padding: 10px; text-align: center; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); cursor: pointer; font-size: var(--text-label-sm-size); font-weight: 500; color: var(--color-on-surface-variant); transition: all 0.15s; position: relative; }
+    .time-slot:hover:not(.booked) { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-surface-container-low); }
+    .time-slot.selected { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .time-slot.booked { background: var(--color-surface-container); color: var(--color-outline); cursor: not-allowed; font-size: 11px; }
+    .time-slot.booked::after { content: '🔒'; font-size: 9px; position: absolute; top: 3px; right: 4px; }
+
+    .type-tabs { display: flex; gap: 8px; }
+    .type-tab { flex: 1; padding: 10px 4px; text-align: center; border-radius: var(--radius); border: 1.5px solid var(--color-outline-variant); cursor: pointer; font-size: var(--text-label-sm-size); font-weight: 500; color: var(--color-on-surface-variant); transition: all 0.15s; }
+    .type-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    .type-tab.selected { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .tab-icon { font-size: 15px; margin-bottom: 3px; display: block; }
+
+    .appt-list { display: flex; flex-direction: column; gap: 12px; }
+    .appt-card { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); background: var(--color-surface-container-lowest); transition: all 0.15s; }
+    .appt-card:hover { border-color: var(--color-surface-container); box-shadow: var(--shadow-card); }
+    .appt-date-block { width: 52px; text-align: center; flex-shrink: 0; border-right: 1px solid var(--color-outline-variant); padding-right: 16px; }
+    .appt-day { font-size: 22px; font-weight: 700; color: var(--color-primary); line-height: 1; }
+    .appt-month { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-outline); margin-top: 2px; }
+    .appt-info { flex: 1; min-width: 0; }
+    .appt-doctor { font-size: var(--text-label-md-size); font-weight: 600; }
+    .appt-type { font-size: var(--text-label-sm-size); color: var(--color-outline); margin-top: 2px; }
+    .appt-time { font-size: var(--text-label-sm-size); color: var(--color-on-surface-variant); margin-top: 4px; }
+    .appt-loc { font-size: 11px; color: var(--color-primary); margin-top: 2px; }
+    .appt-status { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; }
+
+    .status-upcoming { background: var(--color-surface-container); color: var(--color-primary); }
+    .status-cancelled { background: var(--color-error-container); color: var(--color-on-error-container); }
+    
+    .appt-actions { display: flex; gap: 6px; }
+    .empty-state { text-align: center; padding: 40px 20px; }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { color: var(--color-on-surface-variant); font-size: var(--text-body-sm-size); }
+
+    /* Signup side panel */
+    .signup-panel { position: fixed; top: 0; right: -520px; width: 480px; bottom: 0; background: var(--color-surface-container-lowest); box-shadow: var(--shadow-modal); z-index: 600; transition: right 0.35s cubic-bezier(0.4, 0, 0.2, 1); overflow-y: auto; }
+    .signup-panel.open { right: 0; }
+    .signup-header { padding: 28px 32px 20px; border-bottom: 1px solid var(--color-outline-variant); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--color-surface-container-lowest); z-index: 1; }
+    .signup-title { font-family: var(--font-display); font-size: var(--text-headline-sm-size); }
+    .signup-close { width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); background: transparent; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; color: var(--color-on-surface-variant); transition: all 0.15s; }
+    .signup-close:hover { background: var(--color-surface-container); }
+    .signup-body { padding: 28px 32px; }
+    .signup-role-tabs { display: flex; gap: 8px; margin-bottom: 28px; }
+    .signup-role-tab { flex: 1; padding: 12px; text-align: center; border-radius: var(--radius); border: 2px solid var(--color-outline-variant); cursor: pointer; font-size: var(--text-label-md-size); font-weight: 600; color: var(--color-on-surface-variant); transition: all 0.15s; }
+    .signup-role-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    .signup-role-tab.active { border-color: var(--color-primary); background: var(--color-surface-container-low); color: var(--color-primary); }
+    .role-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+    .divider { text-align: center; color: var(--color-outline); font-size: 13px; margin: 16px 0; }
+    .btn-switch { width: 100%; padding: 12px; background: transparent; border: 1.5px solid var(--color-outline-variant); border-radius: var(--radius); font-family: var(--font-body); font-size: var(--text-body-sm-size); color: var(--color-on-surface-variant); cursor: pointer; transition: all 0.15s; }
+    .btn-switch:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+    .reg-doctors-title { font-size: var(--text-label-sm-size); font-weight: 600; color: var(--color-on-surface-variant); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.07em; }
+    .reg-doc-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); margin-bottom: 8px; background: var(--color-background); }
+    .reg-doc-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .reg-doc-info { flex: 1; min-width: 0; }
+    .reg-doc-name { font-size: 13px; font-weight: 600; }
+    .reg-doc-meta { font-size: 11px; color: var(--color-outline); margin-top: 1px; }
+    .reg-doc-loc { font-size: 11px; color: var(--color-primary); font-weight: 500; margin-top: 1px; }
+    .btn-remove { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--color-error); background: transparent; color: var(--color-error); font-size: 11px; cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+    .btn-remove:hover { background: var(--color-error-container); }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 32px; right: 32px; background: var(--color-inverse-surface); color: var(--color-inverse-on-surface); padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-modal); transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 999; max-width: 320px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { background: var(--color-error); color: var(--color-on-error); }
+    .toast.warn { background: var(--color-warning); color: #fff; }
+
+    @media(max-width:1100px) { .columns { grid-template-columns: 1fr; } .stats-row { grid-template-columns: repeat(2,1fr); } }
+    @media(max-width:768px) { .stats-row { grid-template-columns: repeat(2,1fr); } .signup-panel { width: 100%; } }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  
+  <aside class="sidebar">
+    <div class="sidebar__logo"><div class="sidebar__logo-text">MediCare Pro</div></div>
+    <nav style="display:flex; flex-direction:column; flex:1;">
+      <a href="dashboard.html" class="nav-item"><span class="material-symbols-outlined">dashboard</span>Overview</a>
+      <a href="vitals.html" class="nav-item"><span class="material-symbols-outlined">ecg</span>Health Vitals</a>
+      <a href="medications.html" class="nav-item"><span class="material-symbols-outlined">pill</span>Medications</a>
+      <a href="appointments.html" class="nav-item nav-item--active"><span class="material-symbols-outlined">event</span>Appointments</a>
+      <div style="margin-top:auto; padding-bottom: var(--space-md);">
+        <a href="#" class="nav-item" id="btn-logout"><span class="material-symbols-outlined">logout</span>Sign Out</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header" style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1 class="page-title">Appointments</h1>
+        <p class="page-subtitle">Schedule and manage your medical visits</p>
+      </div>
+      <button class="btn btn--primary" onclick="openSignup()"><span class="material-symbols-outlined" style="font-size:18px; margin-right:4px;">person_add</span> Register / Manage Doctors</button>
+    </div>
+
+    <!-- LOCALITY BAR -->
+    <div class="locality-bar">
+      <span class="loc-icon material-symbols-outlined" style="color:var(--color-primary)">location_on</span>
+      <div><div class="loc-label">Your Locality</div><div class="loc-sub">Only doctors in your area are shown</div></div>
+      <select class="loc-select" id="patient-locality" onchange="onLocalityChange()">
+        <option value="">Select your area…</option>
+        <optgroup label="Indore">
+          <option value="Indore">Indore</option>
+          <option value="Vijay Nagar">Vijay Nagar, Indore</option>
+          <option value="Palasia">Palasia, Indore</option>
+          <option value="Sapna Sangeeta">Sapna Sangeeta, Indore</option>
+        </optgroup>
+        <optgroup label="Bhopal">
+          <option value="Bhopal">Bhopal</option>
+          <option value="MP Nagar">MP Nagar, Bhopal</option>
+          <option value="Arera Colony">Arera Colony, Bhopal</option>
+        </optgroup>
+        <optgroup label="Mumbai">
+          <option value="Mumbai">Mumbai</option>
+          <option value="Andheri">Andheri, Mumbai</option>
+          <option value="Bandra">Bandra, Mumbai</option>
+        </optgroup>
+        <optgroup label="Other">
+          <option value="Delhi">Delhi</option>
+          <option value="Noida">Noida</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Koramangala">Koramangala, Bangalore</option>
+        </optgroup>
+      </select>
+      <span class="loc-badge" id="loc-badge" style="display:none">✓ Area set</span>
+      <span class="loc-count" id="loc-count"></span>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Upcoming</div><div class="stat-value primary" id="stat-upcoming">0</div><div class="stat-sub">scheduled visits</div></div>
+      <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value" id="stat-month">0</div><div class="stat-sub">appointments booked</div></div>
+      <div class="stat-card"><div class="stat-label">Next Visit</div><div class="stat-value primary" id="stat-next" style="font-size:18px;line-height:1.4">—</div><div class="stat-sub" id="stat-next-doc">no visits scheduled</div></div>
+      <div class="stat-card"><div class="stat-label">Cancelled</div><div class="stat-value accent" id="stat-cancelled">0</div><div class="stat-sub">this month</div></div>
+    </div>
+
+    <div class="columns">
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:24px;">
+        <div class="card" style="padding:0;">
+          <div class="card__header" style="margin:0; padding:20px 24px 16px;">
+            <span class="card__title" style="margin:0;">Select Date</span>
+            <div class="cal-nav">
+              <button class="cal-nav-btn" onclick="changeMonth(-1)"><span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span></button>
+              <span class="cal-month" id="cal-month-label"></span>
+              <button class="cal-nav-btn" onclick="changeMonth(1)"><span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span></button>
+            </div>
+          </div>
+          <div style="padding:24px;"><div class="cal-grid" id="cal-grid"></div></div>
+        </div>
+        <div class="card" style="padding:0;">
+          <div class="card__header" style="margin:0; padding:20px 24px 16px;"><span class="card__title" style="margin:0;">Your Appointments</span><span id="appt-count" style="font-size:12px;color:var(--color-outline)"></span></div>
+          <div style="padding:16px 20px;"><div class="appt-list" id="appt-list"></div></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: FORM -->
+      <div class="card" style="position:sticky;top:24px; padding:0;">
+        <div class="card__header" style="margin:0; padding:20px 24px 16px;"><span class="card__title" style="margin:0;">Book Appointment</span></div>
+        <div style="padding:24px; display:flex;flex-direction:column;gap:14px;">
+          <div class="selected-date-display">
+            <div class="date-big" id="selected-date-display">Select a date on the calendar</div>
+            <div class="date-sub" id="selected-date-sub">↑ Click any available date</div>
+          </div>
+
+          <!-- CONFLICT WARNING -->
+          <div class="conflict-box" id="conflict-box">
+            <div class="conflict-title">⚠️ Time Slot No Longer Available</div>
+            <div class="conflict-msg" id="conflict-msg">This slot was just booked. Please choose another time.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Visit Type</label>
+            <div class="type-tabs">
+              <div class="type-tab selected" data-type="In-Person" onclick="selectType(this)"><span class="tab-icon">🏥</span>In-Person</div>
+              <div class="type-tab" data-type="Video Call" onclick="selectType(this)"><span class="tab-icon">📹</span>Video</div>
+              <div class="type-tab" data-type="Phone" onclick="selectType(this)"><span class="tab-icon">📞</span>Phone</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Doctor <span id="loc-filter-note" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--color-outline);font-size:11px;margin-left:6px;"></span></label>
+            <div id="doctor-list-wrap"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Available Time Slots</label>
+            <div class="time-grid" id="time-grid"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Reason (optional)</label>
+            <textarea class="form-input" id="reason-input" style="height:80px; resize:none;" placeholder="e.g. Follow-up, blood pressure review…"></textarea>
+          </div>
+
+          <button class="btn btn--primary btn--full" id="book-btn" onclick="bookAppointment()" style="margin-top:8px;" disabled>Confirm Appointment</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- CANCEL MODAL -->
+<div class="modal-overlay" id="cancel-modal-bg">
+  <div class="modal" id="cancel-modal" style="width:400px; max-width:92vw; border-radius:20px;">
+    <div style="font-family:var(--font-display); font-size:22px; margin-bottom:8px; font-weight:600; color:var(--color-on-surface);">Cancel Appointment?</div>
+    <div style="font-size:14px; color:var(--color-on-surface-variant); margin-bottom:24px;">This action cannot be undone.</div>
+    <div style="display:flex; gap:10px; align-items:flex-start; margin-bottom:12px;">
+      <span style="font-size:16px; margin-top:1px;">👨⚕️</span>
+      <div style="font-size:14px; color:var(--color-on-surface-variant);"><strong id="cancel-doc" style="color:var(--color-on-surface); display:block;"></strong>Appointment</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:flex-start; margin-bottom:12px;">
+      <span style="font-size:16px; margin-top:1px;">📅</span>
+      <div style="font-size:14px; color:var(--color-on-surface-variant);"><strong id="cancel-date" style="color:var(--color-on-surface); display:block;"></strong></div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:flex-start; margin-bottom:12px;">
+      <span style="font-size:16px; margin-top:1px;">⏰</span>
+      <div style="font-size:14px; color:var(--color-on-surface-variant);"><strong id="cancel-time" style="color:var(--color-on-surface); display:block;"></strong></div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:24px;">
+      <button class="btn btn--secondary" style="flex:1;" onclick="closeModal()">Keep it</button>
+      <button class="btn btn--primary" style="flex:1; background:var(--color-error); color:white; border-color:var(--color-error);" onclick="confirmCancel()">Yes, cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOCTOR SIGNUP PANEL -->
+<div class="modal-overlay" id="signup-overlay" onclick="closeSignup()"></div>
+<div class="signup-panel" id="signup-panel">
+  <div class="signup-header">
+    <div class="signup-title">Doctor Registration</div>
+    <button class="signup-close" onclick="closeSignup()"><span class="material-symbols-outlined" style="font-size:18px;">close</span></button>
+  </div>
+  <div class="signup-body">
+    <div class="signup-role-tabs">
+      <div class="signup-role-tab active" data-role="register" onclick="setTab('register')"><span class="role-icon">👨⚕️</span>Register Doctor</div>
+      <div class="signup-role-tab" data-role="manage" onclick="setTab('manage')"><span class="role-icon">📋</span>Manage Doctors</div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="tab-register">
+      <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Full Name</label><input class="form-input" id="doc-name" type="text" placeholder="Dr. Jane Smith, MD"></div>
+      <div class="grid grid--2" style="gap:14px; margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label">Specialization</label>
+          <select class="form-input" id="doc-spec">
+            <option value="">Select specialty</option>
+            <option>General Physician</option><option>Cardiologist</option><option>Dermatologist</option>
+            <option>Neurologist</option><option>Orthopedist</option><option>Pediatrician</option>
+            <option>Psychiatrist</option><option>ENT Specialist</option><option>Ophthalmologist</option>
+            <option>Gynecologist</option><option>Oncologist</option><option>Diabetologist</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">License No.</label><input class="form-input" id="doc-license" type="text" placeholder="MED123456"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Work Email</label><input class="form-input" id="doc-email" type="email" placeholder="dr.smith@clinic.com"></div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">📍 Clinic Location (Locality)</label>
+        <select class="form-input" id="doc-locality">
+          <option value="">Select locality / area</option>
+          <optgroup label="Indore"><option value="Indore">Indore (General)</option><option value="Vijay Nagar">Vijay Nagar, Indore</option><option value="Palasia">Palasia, Indore</option><option value="Sapna Sangeeta">Sapna Sangeeta, Indore</option><option value="MG Road Indore">MG Road, Indore</option></optgroup>
+          <optgroup label="Bhopal"><option value="Bhopal">Bhopal (General)</option><option value="MP Nagar">MP Nagar, Bhopal</option><option value="Arera Colony">Arera Colony, Bhopal</option></optgroup>
+          <optgroup label="Mumbai"><option value="Mumbai">Mumbai (General)</option><option value="Andheri">Andheri, Mumbai</option><option value="Bandra">Bandra, Mumbai</option></optgroup>
+          <optgroup label="Other Cities"><option value="Delhi">Delhi</option><option value="Noida">Noida</option><option value="Bangalore">Bangalore</option><option value="Koramangala">Koramangala, Bangalore</option></optgroup>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Clinic Address</label><input class="form-input" id="doc-address" type="text" placeholder="e.g. 24, Scheme No 54, Vijay Nagar"></div>
+      <div class="grid grid--2" style="gap:14px; margin-bottom:16px;">
+        <div class="form-group"><label class="form-label">Experience (yrs)</label><input class="form-input" id="doc-exp" type="number" min="0" max="60" placeholder="e.g. 8"></div>
+        <div class="form-group"><label class="form-label">Consult Fee (₹)</label><input class="form-input" id="doc-fee" type="number" min="0" placeholder="e.g. 500"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Password</label><input class="form-input" id="doc-pass" type="password" placeholder="Set login password"></div>
+      <button class="btn btn--primary btn--full" style="margin-top:8px;" onclick="registerDoctor()">✅ Register Doctor</button>
+      <div class="divider">or</div>
+      <button class="btn-switch" onclick="setTab('manage')">View registered doctors →</button>
+    </div>
+
+    <!-- MANAGE -->
+    <div id="tab-manage" style="display:none;">
+      <div class="reg-doctors-title">Registered Doctors (<span id="reg-count">0</span>)</div>
+      <div id="reg-list"></div>
+      <div id="reg-empty" style="display:none;text-align:center;padding:30px;color:var(--color-outline);font-size:13px;">No doctors registered yet.</div>
+      <div class="divider" style="margin-top:24px;"></div>
+      <button class="btn-switch" onclick="setTab('register')">+ Register a new doctor</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+// SEED doctors
+const SEED = [
+  {id:1001,name:'Dr. Priya Sharma',spec:'General Physician',locality:'Vijay Nagar',address:'Scheme 54, Vijay Nagar, Indore',exp:9,fee:400,email:'priya@clinic.com',license:'MED100001',color:'#006A61',initials:'PS'},
+  {id:1002,name:'Dr. Rahul Mehta',spec:'Cardiologist',locality:'Palasia',address:'Mehta Heart Clinic, Palasia, Indore',exp:14,fee:800,email:'rahul@heart.com',license:'MED100002',color:'#005BB0',initials:'RM'},
+  {id:1003,name:'Dr. Anita Joshi',spec:'Dermatologist',locality:'Indore',address:'South Tukoganj, Indore',exp:7,fee:500,email:'anita@skin.com',license:'MED100003',color:'#86F2E4',initials:'AJ'},
+  {id:1004,name:'Dr. Vikram Rao',spec:'Neurologist',locality:'Bhopal',address:'MP Nagar, Bhopal',exp:11,fee:700,email:'vikram@neuro.com',license:'MED100004',color:'#D97706',initials:'VR'},
+  {id:1005,name:'Dr. Sneha Gupta',spec:'Pediatrician',locality:'MP Nagar',address:'DB Mall Rd, MP Nagar, Bhopal',exp:6,fee:350,email:'sneha@child.com',license:'MED100005',color:'#1974D7',initials:'SG'},
+];
+const COLORS = ['#005BB0','#1974D7','#006A61','#86F2E4','#D97706','#595C5E','#00468A','#BA1A1A'];
+const ALL_TIMES = ['9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','2:00 PM','2:30 PM','3:00 PM','3:30 PM','4:00 PM','4:30 PM'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let doctors = JSON.parse(localStorage.getItem('arogya_doctors') || 'null') || SEED;
+let appointments = [];
+let patientLoc = localStorage.getItem('arogya_ploc') || '';
+let selDate=null, selDoc=null, selTime=null, selType='In-Person', cancelId=null;
+let curMonth = new Date(); curMonth.setDate(1);
+
+function persistDocs(){
+  localStorage.setItem('arogya_doctors',JSON.stringify(doctors));
+  localStorage.setItem('arogya_ploc',patientLoc);
+}
+
+async function loadAppointments() {
+  const res = await api.get('/appointments');
+  if (res.ok) {
+    appointments = res.data.appointments;
+    renderCal();
+    renderAppts();
+    updateStats();
+  }
+}
+
+// LOCALITY FILTERING
+function getFilteredDocs(){
+  if(!patientLoc) return doctors;
+  const pl=patientLoc.toLowerCase();
+  return doctors.filter(d=>{
+    if(!d.locality) return false;
+    const dl=d.locality.toLowerCase();
+    return dl===pl||dl.includes(pl)||pl.includes(dl);
+  });
+}
+function onLocalityChange(){
+  patientLoc=document.getElementById('patient-locality').value;
+  persistDocs(); selDoc=null; selTime=null;
+  updateLocUI(); renderDoctors(); renderSlots(); updateBtn();
+}
+function updateLocUI(){
+  const badge=document.getElementById('loc-badge');
+  const cnt=document.getElementById('loc-count');
+  const note=document.getElementById('loc-filter-note');
+  document.getElementById('patient-locality').value=patientLoc;
+  if(patientLoc){
+    badge.style.display='inline-block';
+    const n=getFilteredDocs().length;
+    cnt.textContent=n+' doctor'+(n!==1?'s':'')+' nearby';
+    note.textContent='— filtered by '+patientLoc;
+  } else {
+    badge.style.display='none';
+    cnt.textContent=doctors.length+' total';
+    note.textContent='';
+  }
+}
+
+// CALENDAR
+function renderCal(){
+  document.getElementById('cal-month-label').textContent=MONTHS[curMonth.getMonth()]+' '+curMonth.getFullYear();
+  const g=document.getElementById('cal-grid'); g.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{const e=document.createElement('div');e.className='cal-day-name';e.textContent=d;g.appendChild(e);});
+  const fd=new Date(curMonth.getFullYear(),curMonth.getMonth(),1).getDay();
+  const dim=new Date(curMonth.getFullYear(),curMonth.getMonth()+1,0).getDate();
+  const today=new Date();today.setHours(0,0,0,0);
+  for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='cal-day empty';g.appendChild(e);}
+  for(let d=1;d<=dim;d++){
+    const dt=new Date(curMonth.getFullYear(),curMonth.getMonth(),d);
+    const past=dt<today,isT=dt.getTime()===today.getTime();
+    const ds=dt.toISOString().split('T')[0];
+    const hasA=appointments.some(a=>a.date===ds&&a.status!=='cancelled');
+    const isSel=selDate===ds;
+    const e=document.createElement('div');
+    e.className='cal-day'+(past?' past':'')+(isT?' today':'')+(hasA?' has-appt':'')+(isSel?' selected':'');
+    e.textContent=d;
+    if(!past) e.onclick=()=>pickDate(ds,dt);
+    g.appendChild(e);
+  }
+}
+function changeMonth(d){curMonth.setMonth(curMonth.getMonth()+d);renderCal();}
+function pickDate(ds,dt){
+  selDate=ds;selTime=null;hideConflict();renderCal();renderSlots();
+  document.getElementById('selected-date-display').textContent=dt.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('selected-date-sub').textContent='Choose a doctor and time below';
+  updateBtn();
+}
+
+// DOCTORS
+function renderDoctors(){
+  const wrap=document.getElementById('doctor-list-wrap');
+  const filtered=getFilteredDocs();
+  if(!filtered.length){
+    wrap.innerHTML=`<div class="no-doctors-msg">${patientLoc?'😕 No doctors registered in <b>'+patientLoc+'</b>.<br><small>Try a broader area, or register a doctor using the button above.</small>':'😕 No doctors registered yet.<br><small>Click "Register / Manage Doctors" above to add one.</small>'}</div>`;
+    return;
+  }
+  wrap.innerHTML='<div class="doctor-list" id="doctor-list"></div>';
+  const list=document.getElementById('doctor-list');
+  filtered.forEach(doc=>{
+    const e=document.createElement('div');
+    e.className='doctor-option'+(selDoc===doc.id?' selected':'');
+    e.innerHTML=`<div class="doctor-avatar" style="background:${doc.color}; color:${doc.color === '#86F2E4' ? '#0B1C30' : '#fff'}">${doc.initials}</div>
+      <div class="doctor-info">
+        <div class="doctor-name">${doc.name}</div>
+        <div class="doctor-spec">${doc.spec}${doc.exp?' · '+doc.exp+'yr':''}${doc.fee?' · ₹'+doc.fee:''}</div>
+        <div class="doctor-loc">📍 ${doc.locality||'—'}${doc.address?' — '+doc.address:''}</div>
+      </div><div class="doctor-check"></div>`;
+    e.onclick=()=>{selDoc=doc.id;selTime=null;hideConflict();renderDoctors();renderSlots();updateBtn();};
+    list.appendChild(e);
+  });
+}
+
+// SLOTS
+function getBooked(ds,docId){return appointments.filter(a=>a.date===ds&&a.doctorId===docId&&a.status!=='cancelled').map(a=>a.time);}
+function renderSlots(){
+  const g=document.getElementById('time-grid');g.innerHTML='';
+  if(!selDate||!selDoc){g.innerHTML='<div style="grid-column:1/-1;font-size:13px;color:var(--color-outline);text-align:center;padding:12px">Select a date and doctor first</div>';return;}
+  const booked=getBooked(selDate,selDoc);
+  ALL_TIMES.forEach(t=>{
+    const isB=booked.includes(t);
+    const e=document.createElement('div');
+    e.className='time-slot'+(isB?' booked':'')+(selTime===t&&!isB?' selected':'');
+    e.textContent=isB?t+' full':t;
+    e.title=isB?'Already booked':'';
+    if(!isB) e.onclick=()=> {selTime=t;hideConflict();renderSlots();updateBtn();};
+    g.appendChild(e);
+  });
+}
+function selectType(el){document.querySelectorAll('.type-tab').forEach(t=>t.classList.remove('selected'));el.classList.add('selected');selType=el.dataset.type;}
+function updateBtn(){
+  const btn = document.getElementById('book-btn');
+  if(selDate&&selDoc&&selTime) {
+    btn.disabled = false;
+  } else {
+    btn.disabled = true;
+  }
+}
+function hideConflict(){document.getElementById('conflict-box').classList.remove('show');}
+function showConflict(msg){const b=document.getElementById('conflict-box');document.getElementById('conflict-msg').textContent=msg;b.classList.add('show');b.scrollIntoView({behavior:'smooth',block:'nearest'});}
+
+// BOOK — real-time conflict check at confirm
+async function bookAppointment(){
+  if(!selDate||!selDoc||!selTime) return;
+  
+  const doc=doctors.find(d=>d.id===selDoc);
+  const reason=document.getElementById('reason-input').value.trim();
+  const bookedTime=selTime;
+  
+  const data = {
+    date: selDate,
+    time: selTime,
+    doctor_id: doc.id,
+    doctor_name: doc.name,
+    specialty: doc.spec,
+    locality: doc.locality,
+    address: doc.address,
+    type: selType,
+    reason: reason || 'General consultation'
+  };
+
+  const res = await api.post('/appointments', data);
+  if (res.ok) {
+    selTime=null;document.getElementById('reason-input').value='';
+    hideConflict();
+    await loadAppointments();
+    updateBtn();
+    showToast('✅ Booked with '+doc.name+' on '+selDate+' at '+bookedTime);
+  } else if (res.status === 409) {
+    showConflict('"'+bookedTime+'" was just taken by another patient. Please pick a different time slot.');
+    showToast('⚠️ Slot conflict — choose another time.','warn');
+    await loadAppointments();
+    selTime=null; updateBtn(); renderSlots();
+  } else {
+    showToast('Error booking appointment', 'error');
+  }
+}
+
+// APPOINTMENTS
+function renderAppts(){
+  const list=document.getElementById('appt-list');
+  const sorted=[...appointments].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  document.getElementById('appt-count').textContent=appointments.filter(a=>a.status!=='cancelled').length+' appointments';
+  if(!sorted.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">📅</div><p>No appointments yet.<br>Book your first one using the calendar.</p></div>';return;}
+  list.innerHTML='';
+  sorted.forEach(a=>{
+    const el=document.createElement('div');el.className='appt-card';
+    const sl={upcoming:'status-upcoming',cancelled:'status-cancelled',completed:'status-upcoming'}[a.status]||'status-cancelled';
+    const st={upcoming:'Upcoming',cancelled:'Cancelled',completed:'Completed'}[a.status]||a.status;
+    const dto = new Date(a.date + 'T00:00:00');
+    const day = dto.getDate();
+    const month = MONTHS[dto.getMonth()].slice(0,3).toUpperCase();
+
+    el.innerHTML=`<div class="appt-date-block"><div class="appt-day">${day}</div><div class="appt-month">${month}</div></div>
+      <div class="appt-info">
+        <div class="appt-doctor">${a.doctor_name}</div>
+        <div class="appt-type">${a.specialty} • ${a.type}</div>
+        <div class="appt-time">⏰ ${a.time} · ${a.reason}</div>
+        ${a.locality?`<div class="appt-loc">📍 ${a.locality}${a.address?' — '+a.address:''}</div>`:''}
+      </div>
+      <span class="appt-status ${sl}">${st}</span>
+      ${a.status==='upcoming'?`<div class="appt-actions"><button class="btn btn--sm" style="color:var(--color-error); border-color:var(--color-error-container);" onclick="openCancel('${a.appt_id}')">Cancel</button></div>`:''}`;
+    list.appendChild(el);
+  });
+}
+function openCancel(id){
+  cancelId=id;const a=appointments.find(x=>x.appt_id===id);
+  const dto = new Date(a.date + 'T00:00:00');
+  const dateLabel = dto.toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'});
+  document.getElementById('cancel-doc').textContent=a.doctor_name;
+  document.getElementById('cancel-date').textContent=dateLabel;
+  document.getElementById('cancel-time').textContent=a.time+' — '+a.type;
+  document.getElementById('cancel-modal-bg').classList.add('is-open');
+}
+function closeModal(){document.getElementById('cancel-modal-bg').classList.remove('is-open');cancelId=null;}
+async function confirmCancel(){
+  const res = await api.patch(`/appointments/${cancelId}/status`, { status: 'cancelled' });
+  if (res.ok) {
+    persistDocs();closeModal();
+    await loadAppointments();
+    showToast('Appointment cancelled.','error');
+  }
+}
+
+// STATS
+function updateStats(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const tm=today.getMonth(),ty=today.getFullYear();
+  const active=appointments.filter(a=>new Date(a.date+'T00:00:00')>=today&&a.status==='upcoming').sort((a,b)=>new Date(a.date)-new Date(b.date));
+  document.getElementById('stat-upcoming').textContent=active.length;
+  document.getElementById('stat-month').textContent=appointments.filter(a=>{const d=new Date(a.date+'T00:00:00');return d.getMonth()===tm&&d.getFullYear()===ty&&a.status!=='cancelled';}).length;
+  document.getElementById('stat-cancelled').textContent=appointments.filter(a=>{const d=new Date(a.date+'T00:00:00');return d.getMonth()===tm&&d.getFullYear()===ty&&a.status==='cancelled';}).length;
+  if(active.length){
+    const dto = new Date(active[0].date + 'T00:00:00');
+    const dateLabel = dto.toLocaleDateString('en-IN',{weekday:'short',month:'short',day:'numeric'});
+    document.getElementById('stat-next').textContent=dateLabel;
+    document.getElementById('stat-next-doc').textContent=active[0].doctor_name;
+  }
+  else{document.getElementById('stat-next').textContent='—';document.getElementById('stat-next-doc').textContent='no visits scheduled';}
+}
+
+// TOAST
+let toastT;
+function showToast(msg,type){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.className='toast show'+(type==='error'?' error':type==='warn'?' warn':'');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+// SIGNUP PANEL
+function openSignup(){document.getElementById('signup-panel').classList.add('open');document.getElementById('signup-overlay').classList.add('is-open');renderRegList();}
+function closeSignup(){document.getElementById('signup-panel').classList.remove('open');document.getElementById('signup-overlay').classList.remove('is-open');}
+function setTab(t){
+  document.querySelectorAll('.signup-role-tab').forEach(el=>el.classList.toggle('active',el.dataset.role===t));
+  document.getElementById('tab-register').style.display=t==='register'?'block':'none';
+  document.getElementById('tab-manage').style.display=t==='manage'?'block':'none';
+  if(t==='manage') renderRegList();
+}
+function getInitials(n){return n.split(' ').filter(w=>/[A-Za-z]/.test(w)).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'DR';}
+function registerDoctor(){
+  const name=document.getElementById('doc-name').value.trim();
+  const spec=document.getElementById('doc-spec').value;
+  const license=document.getElementById('doc-license').value.trim();
+  const email=document.getElementById('doc-email').value.trim();
+  const locality=document.getElementById('doc-locality').value;
+  const address=document.getElementById('doc-address').value.trim();
+  const exp=parseInt(document.getElementById('doc-exp').value)||0;
+  const fee=parseInt(document.getElementById('doc-fee').value)||0;
+  if(!name||!spec||!email||!locality){showToast('⚠️ Name, Specialty, Email and Location are required.','warn');return;}
+  if(doctors.some(d=>d.email===email)){showToast('⚠️ A doctor with this email is already registered.','warn');return;}
+  const color=COLORS[doctors.length%COLORS.length];
+  doctors.push({id:Date.now(),name,spec,license,email,locality,address,exp,fee,color,initials:getInitials(name)});
+  persistDocs();
+  ['doc-name','doc-license','doc-email','doc-address','doc-exp','doc-fee','doc-pass'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('doc-spec').value='';document.getElementById('doc-locality').value='';
+  updateLocUI();renderDoctors();
+  showToast('✅ '+name+' registered successfully!');
+  setTab('manage');
+}
+function renderRegList(){
+  const list=document.getElementById('reg-list');
+  const empty=document.getElementById('reg-empty');
+  document.getElementById('reg-count').textContent=doctors.length;
+  if(!doctors.length){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';list.innerHTML='';
+  doctors.forEach(doc=>{
+    const el=document.createElement('div');el.className='reg-doc-item';
+    el.innerHTML=`<div class="reg-doc-av" style="background:${doc.color}; color:${doc.color === '#86F2E4' ? '#0B1C30' : '#fff'}">${doc.initials}</div>
+      <div class="reg-doc-info">
+        <div class="reg-doc-name">${doc.name}</div>
+        <div class="reg-doc-meta">${doc.spec}${doc.exp?' · '+doc.exp+'yr':''}${doc.fee?' · ₹'+doc.fee:''} · ${doc.email}</div>
+        <div class="reg-doc-loc">📍 ${doc.locality||'—'}${doc.address?' · '+doc.address:''}</div>
+      </div>
+      <button class="btn-remove" onclick="removeDoc(${doc.id})">Remove</button>`;
+    list.appendChild(el);
+  });
+}
+function removeDoc(id){
+  if(!confirm('Remove this doctor? Existing appointments will remain.')) return;
+  doctors=doctors.filter(d=>d.id!==id);persistDocs();
+  if(selDoc===id){selDoc=null;selTime=null;renderSlots();updateBtn();}
+  renderRegList();updateLocUI();renderDoctors();
+  showToast('Doctor removed.');
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+  if (!auth.requireAuth()) return;
+  if(patientLoc) document.getElementById('patient-locality').value=patientLoc;
+  updateLocUI();
+  renderCal();
+  renderDoctors();
+  renderSlots();
+  loadAppointments();
+  updateBtn();
+});
+
+// Logout
+document.getElementById('btn-logout').addEventListener('click', (e) => {
+  e.preventDefault();
+  if(window.auth) window.auth.logout();
+});
+</script>
+</body>
+</html>
